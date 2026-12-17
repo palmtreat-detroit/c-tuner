@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="C Tuner">
+<title>C Tuner</title>
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--line:#30363d;--ink:#e6edf3;--dim:#8b949e;--ok:#3fb950;--near:#d29922;--far:#f85149;--acc:#58a6ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-user-select:none;user-select:none}
+body{padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px,env(safe-area-inset-left));max-width:720px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:center;justify-content:space-between;padding-top:10px}
+h1{font-size:17px;margin:0;font-weight:600;color:var(--dim)}
+button,select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{background:var(--acc);border-color:var(--acc);color:#0d1117;font-weight:600}
+#start{background:var(--ok);border-color:var(--ok);color:#0d1117;font-weight:700;font-size:20px;min-height:64px}
+.main{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.read{display:flex;align-items:baseline;justify-content:center;gap:18px;flex-wrap:wrap}
+#note{font-size:min(30vw,150px);font-weight:800;line-height:.9;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+#cents{font-size:min(11vw,52px);font-weight:700;font-variant-numeric:tabular-nums}
+.stale #note,.stale #cents,.stale .marker,.stale #needle{opacity:.35}
+#where{text-align:center;color:var(--dim);font-size:17px;min-height:24px}
+#where b{color:var(--ink)}
+/* fine meter: +-50 cents around nearest target */
+.fine{position:relative;height:64px;border-radius:10px;background:linear-gradient(90deg,#3a1d1d,#3a2f12 35%,#173322 46%,#173322 54%,#3a2f12 65%,#3a1d1d)}
+.fine .tick{position:absolute;top:0;bottom:0;width:1px;background:#ffffff30}
+.fine .zero{position:absolute;top:-4px;bottom:-4px;left:50%;width:3px;margin-left:-1.5px;background:var(--ink)}
+#needle{position:absolute;top:6px;bottom:6px;width:10px;margin-left:-5px;border-radius:5px;background:var(--ink);box-shadow:0 0 10px #fff8;left:50%}
+.fl{display:flex;justify-content:space-between;color:var(--dim);font-size:13px;margin-top:-8px}
+/* strobe */
+#strobe{height:34px;border-radius:8px;background:repeating-linear-gradient(90deg,var(--ink) 0 14px,transparent 14px 28px);background-color:#0008;opacity:.85}
+/* octave map */
+.map{position:relative;height:58px;margin:4px 6px 0}
+.map .rail{position:absolute;left:0;right:0;top:22px;height:6px;border-radius:3px;background:var(--line)}
+.map .st{position:absolute;top:16px;width:1px;height:18px;background:#ffffff40}
+.map .cmark{position:absolute;top:8px;width:3px;margin-left:-1.5px;height:34px;background:var(--acc);border-radius:2px}
+.map .lab{position:absolute;top:40px;transform:translateX(-50%);font-size:15px;font-weight:700;color:var(--acc)}
+.marker{position:absolute;top:13px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--ink);border:3px solid var(--bg);transition:left .06s linear}
+.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}
+#lvl{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+#lvlbar{height:100%;width:0;background:var(--ok)}
+#lvl.clip #lvlbar{background:var(--far)}
+.ctrl{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row label{color:var(--dim);font-size:14px;min-width:70px}
+#locks button{min-width:52px;padding:0 10px}
+input[type=range]{flex:1;min-width:140px;height:44px;accent-color:var(--acc)}
+input[type=number]{font:inherit;font-size:16px;width:90px;min-height:44px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 10px}
+#msg{color:var(--near);text-align:center;font-size:15px;min-height:20px}
+details{color:var(--dim);font-size:14px;padding-bottom:20px}
+details p{margin:6px 0}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.marker{transition:none}}
+</style>
+</head>
+<body>
+<header><h1>C Tuner</h1><span id="sr" class="meta"></span></header>
+
+<button id="start">Start tuner</button>
+<div id="msg"></div>
+
+<section class="main stale" id="main">
+  <div class="read"><div id="note">--</div><div id="cents">&nbsp;</div></div>
+  <div id="where">Waiting for a signal</div>
+  <div class="fine" id="fine"><div class="zero"></div><div id="needle"></div></div>
+  <div class="fl"><span>−50¢ flat</span><span>in tune</span><span>sharp +50¢</span></div>
+  <div id="strobe" title="Strobe: still = in tune, drifts left = flat, right = sharp"></div>
+  <div class="map" id="map"><div class="rail"></div></div>
+  <div class="meta"><span id="hz">— Hz</span><span id="nearest">nearest note —</span><span id="lockinfo">Auto range</span></div>
+  <div id="lvl"><div id="lvlbar"></div></div>
+</section>
+
+<section class="ctrl">
+  <div class="row"><label>Range</label><div class="row" id="locks"></div></div>
+  <div class="row"><label for="steady">Steady</label><input type="range" id="steady" min="0" max="10" step="1" value="6"><span id="steadyv" class="meta"></span></div>
+  <div class="row"><label for="target">Aim at</label><select id="target"></select>
+    <label for="a4" style="min-width:auto">A4 =</label><input type="number" id="a4" min="415" max="466" step="0.1" value="440"><span class="meta">Hz</span></div>
+  <div class="row"><label for="dev">Input</label><select id="dev" style="flex:1"><option value="">Default input</option></select></div>
+</section>
+
+<details>
+<summary>How to use</summary>
+<p><b>Big letters</b> = the C you're closest to and how many cents off. Green within ±3¢.</p>
+<p><b>Bottom bar</b> = the C below, that C, and the C above, with a dot where you are. The line above it says which two Cs you're between.</p>
+<p><b>Range</b>: pick the C you're aiming for (e.g. C5) and the tuner only listens from about a minor seventh below to a minor seventh above it, so it can't jump to G3 or Db7. <b>Auto</b> listens everywhere.</p>
+<p><b>Strobe</b>: stripes stand still when you're in tune, drift left when flat, right when sharp. Use it for the last bit of fine tuning.</p>
+<p>Most accurate with a sine or triangle wave, or the filter mostly closed. Cable in through a USB-C audio interface rather than the mic if you can. Never plug a module output straight into the phone: rack level is far too hot.</p>
+</details>
+
+<script id="dsp">
+{
+// ---- pitch detection (YIN with continuity hold). Pure functions, testable in node. ----
+const DSP = {};
+// Cumulative mean normalised difference over lags 0..tauMax, window W.
+DSP.cmnd = function(x, W, tauMax){
+  const d = new Float32Array(tauMax + 1);
+  d[0] = 1;
+  let run = 0;
+  for (let t = 1; t <= tauMax; t++){
+    let s = 0;
+    for (let j = 0; j < W; j++){ const v = x[j] - x[j + t]; s += v * v; }
+    run += s;
+    d[t] = run > 0 ? s * t / run : 1;
+  }
+  return d;
+};
+// Refine a lag to the local minimum near it and interpolate.
+DSP.refine = function(d, t, lo, hi){
+  while (t + 1 <= hi && d[t + 1] < d[t]) t++;
+  while (t - 1 >= lo && d[t - 1] < d[t]) t--;
+  let tt = t;
+  if (t > lo && t < hi){
+    const a = d[t - 1], b = d[t], c = d[t + 1], den = a - 2 * b + c;
+    if (den > 0) tt = t + 0.5 * (a - c) / den;
+  }
+  return {tau: tt, i: t, val: d[t]};
+};
+// Precise period: re-measure at 2, 4, 8... periods of lag over a long window, divide back down.
+DSP.fineTau = function(x, tau){
+  const L = x.length;
+  const rawd = t => { const W = L - t - 1; let s = 0; for (let j = 0; j < W; j++){ const v = x[j] - x[j + t]; s += v * v; } return s / W; };
+  for (let k = 1; k <= 1024 && k * tau + 3 < L / 2; k *= 2){
+    const c = Math.round(k * tau);
+    const w = k === 1 ? 2 + Math.ceil(tau * 0.03) : 2; // first pass: coarse guess can be a few % off on low notes
+    let bi = c, bv = rawd(c);
+    for (let t = c - w; t <= c + w; t++){ if (t < 2 || t === c) continue; const v = rawd(t); if (v < bv){ bv = v; bi = t; } }
+    const a = rawd(bi - 1), b = bv, cc = rawd(bi + 1), den = a - 2 * b + cc;
+    const t = den > 0 ? bi + Math.max(-1, Math.min(1, 0.5 * (a - cc) / den)) : bi;
+    if (!(t > 2)) break;          // nonsense (e.g. half-silent buffer): keep what we had
+    tau = t / k;
+  }
+  return tau;
+};
+// Detect f0 in [fMin,fMax]. heldF (optional) = pitch to prefer if it still explains the signal.
+// x may be long (e.g. 16384): the coarse search uses the newest 4096 samples, the fine stage
+// uses as many newest samples as ~24 periods need (low notes get a longer look).
+DSP.detect = function(xl, sr, fMin, fMax, heldF){
+  const r = DSP.coarse(xl.length > 4096 ? xl.subarray(xl.length - 4096) : xl, sr, fMin, fMax, heldF);
+  if (!r) return null;
+  const tau = sr / r.f;
+  const n = Math.min(xl.length, Math.max(4096, Math.ceil(tau * 48)));
+  // low-pass well above the note (two one-pole passes) so hiss doesn't blur the fine measurement
+  const y = Float32Array.from(xl.subarray(xl.length - n));
+  const fc = Math.min(sr / 4, 8 * r.f), a = Math.exp(-2 * Math.PI * fc / sr);
+  for (let pass = 0; pass < 2; pass++){ let z = y[0]; for (let i = 0; i < n; i++){ z = y[i] + a * (z - y[i]); y[i] = z; } }
+  const ft = DSP.fineTau(y, tau);
+  if (isFinite(ft) && ft > 1 && Math.abs(Math.log2(ft / tau)) < 0.05) r.f = sr / ft;
+  return r;
+};
+DSP.coarse = function(x, sr, fMin, fMax, heldF){
+  const W = Math.floor(x.length / 2);
+  const tauMin = Math.max(2, Math.floor(sr / fMax));
+  const tauMax = Math.min(x.length - W - 2, Math.ceil(sr / fMin));
+  if (tauMax <= tauMin + 2) return null;
+  const d = DSP.cmnd(x, W, tauMax);
+  const thr = 0.15;
+  let best = null;
+  for (let t = tauMin; t <= tauMax; t++){
+    if (d[t] < thr){ best = DSP.refine(d, t, tauMin, tauMax); break; }
+  }
+  if (!best){
+    // no clean dip (noisy input): take the shortest repeat that fits nearly as well as the best one
+    let gi = tauMin;
+    for (let t = tauMin + 1; t <= tauMax; t++) if (d[t] < d[gi]) gi = t;
+    const lim = d[gi] * 1.2 + 0.12;
+    for (let t = tauMin + 1; t < gi; t++){
+      if (d[t] < lim && d[t] <= d[t - 1] && d[t] <= d[t + 1]){ gi = t; break; }
+    }
+    best = DSP.refine(d, gi, tauMin, tauMax);
+  }
+  // a whole-number lag can miss a sharp waveform's true period by half a sample and land on 2x or 3x it:
+  // if a half/third/quarter of the pick fits nearly as well, the shorter period is the real one
+  for (const n of [4, 3, 2]){
+    const t0 = Math.round(best.tau / n);
+    if (t0 < tauMin + 1) continue;
+    const c = DSP.refine(d, t0, tauMin, tauMax);
+    if (Math.abs(c.tau * n - best.tau) < 1.5 && c.val < 0.3 && c.val < best.val + 0.12){ best = c; break; }
+  }
+  if (best.val > 0.45) return null;
+  // Continuity: if the held pitch still fits well, keep it (stops octave/fifth jumps).
+  if (heldF){
+    const th = sr / heldF;
+    if (th > tauMin && th < tauMax && Math.abs(Math.log2(best.tau / th)) > 0.04){
+      const h = DSP.refine(d, Math.round(th), tauMin, tauMax);
+      // a held pitch LOWER than the new reading always "fits" (its period is a multiple of the new one),
+      // so then only keep it if the new reading fits clearly worse
+      const ok = best.tau < th ? h.val + 0.1 < best.val : h.val < Math.max(0.2, best.val + 0.08);
+      if (Math.abs(Math.log2(h.tau / th)) < 0.04 && ok){
+        return {f: sr / h.tau, clarity: 1 - h.val, held: true};
+      }
+    }
+  }
+  return {f: sr / best.tau, clarity: 1 - best.val, held: false};
+};
+DSP.midi = (f, a4) => 69 + 12 * Math.log2(f / a4);
+DSP.freq = (m, a4) => a4 * Math.pow(2, (m - 69) / 12);
+DSP.NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+DSP.name = m => DSP.NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
+globalThis.DSP = DSP;
+}
+</script>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = {get(k, d){ try { const v = localStorage.getItem('ctuner.' + k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } },
+               set(k, v){ try { localStorage.setItem('ctuner.' + k, JSON.stringify(v)); } catch(e){} }};
+const S = {lock: store.get('lock', null), steady: store.get('steady', 6), target: store.get('target', 0), a4: store.get('a4', 440), dev: store.get('dev', '')};
+
+// ---- controls ----
+const locks = $('locks');
+const lockOpts = [null, 1, 2, 3, 4, 5, 6, 7];
+function drawLocks(){
+  const t = DSP.NAMES[S.target];
+  locks.innerHTML = lockOpts.map(o => `<button data-o="${o}" class="${o === S.lock ? 'on' : ''}">${o === null ? 'Auto' : t + o}</button>`).join('');
+}
+locks.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.lock = b.dataset.o === 'null' ? null : +b.dataset.o; store.set('lock', S.lock);
+  held = null; hist = []; smooth = null; outside = false; drawLocks();
+});
+$('target').innerHTML = DSP.NAMES.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+$('target').value = S.target;
+$('target').addEventListener('change', e => { S.target = +e.target.value; store.set('target', S.target); drawLocks(); });
+$('a4').value = S.a4;
+$('a4').addEventListener('change', e => { const v = +e.target.value; if (v >= 400 && v <= 480){ S.a4 = v; store.set('a4', v); } else e.target.value = S.a4; });
+$('steady').value = S.steady;
+const steadyLabel = () => $('steadyv').textContent = S.steady >= 8 ? 'very steady' : S.steady >= 5 ? 'steady' : S.steady >= 2 ? 'quick' : 'raw';
+steadyLabel();
+$('steady').addEventListener('input', e => { S.steady = +e.target.value; store.set('steady', S.steady); steadyLabel(); });
+drawLocks();
+// fine-meter ticks every 10 cents
+$('fine').insertAdjacentHTML('beforeend', [10,20,30,40,60,70,80,90].map(p => `<div class="tick" style="left:${p}%"></div>`).join(''));
+
+// ---- audio ----
+let ctx, an, src, stream, buf, timer, held = null, hist = [], smooth = null, lastGood = 0, pend = null, pendN = 0, wake = null;
+async function listDevices(){
+  try {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+    $('dev').innerHTML = '<option value="">Default input</option>' + devs.map(d => `<option value="${d.deviceId.replace(/"/g,'&quot;')}"></option>`).join('');
+    [...$('dev').options].slice(1).forEach((o, i) => o.textContent = devs[i].label || ('Input ' + (i + 1)));
+    $('dev').value = devs.some(d => d.deviceId === S.dev) ? S.dev : '';
+  } catch(e){}
+}
+async function start(){
+  $('msg').textContent = '';
+  if (!navigator.mediaDevices?.getUserMedia){ $('msg').textContent = 'This page needs https (or localhost) to use the microphone.'; return; }
+  try {
+    stop();
+    const audio = {echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1};
+    if (S.dev) audio.deviceId = {exact: S.dev};
+    stream = await navigator.mediaDevices.getUserMedia({audio});
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    await ctx.resume();
+    src = ctx.createMediaStreamSource(stream);
+    an = ctx.createAnalyser(); an.fftSize = 16384; an.smoothingTimeConstant = 0;
+    src.connect(an);
+    // some browsers (iOS Safari) only process nodes that reach the output: route through a muted gain
+    const mute = ctx.createGain(); mute.gain.value = 0; an.connect(mute); mute.connect(ctx.destination);
+    buf = new Float32Array(an.fftSize);
+    $('sr').textContent = Math.round(ctx.sampleRate / 100) / 10 + ' kHz';
+    $('start').textContent = 'Stop'; $('start').classList.remove('go');
+    timer = setInterval(analyse, 40);
+    requestAnimationFrame(draw);
+    try { wake = await navigator.wakeLock?.request('screen'); } catch(e){}
+    listDevices();
+  } catch(e){
+    $('msg').textContent = e.name === 'NotAllowedError' ? 'Microphone permission was refused. Allow it in the browser settings and press Start again.' : 'Could not open the input: ' + e.message;
+    stop();
+  }
+}
+function stop(){
+  clearInterval(timer); timer = null;
+  stream?.getTracks().forEach(t => t.stop()); stream = null;
+  try { src?.disconnect(); } catch(e){}
+  wake?.release?.(); wake = null;
+  $('start').textContent = 'Start tuner';
+}
+$('start').addEventListener('click', () => timer ? stop() : start());
+$('dev').addEventListener('change', e => { S.dev = e.target.value; store.set('dev', S.dev); if (timer) start(); });
+document.addEventListener('visibilitychange', async () => { if (!document.hidden && timer){ try { wake = await navigator.wakeLock?.request('screen'); } catch(e){} } });
+
+let level = 0, cur = null, outside = false; // cur = {f, m}
+function range(){
+  if (S.lock === null) return [27, 4200];
+  const m = 12 * (S.lock + 1) + S.target; // target note in that octave
+  return [DSP.freq(m - 10, S.a4), DSP.freq(m + 10, S.a4)];
+}
+function analyse(){
+  an.getFloatTimeDomainData(buf);
+  let rms = 0, pk = 0;
+  for (let i = 0; i < buf.length; i++){ const v = buf[i]; rms += v * v; const a = Math.abs(v); if (a > pk) pk = a; }
+  rms = Math.sqrt(rms / buf.length);
+  level = rms; $('lvl').classList.toggle('clip', pk > 0.98);
+  if (rms < 0.004){ if (performance.now() - lastGood > 600){ held = null; hist = []; } return; }
+  // remove DC
+  let mean = 0; for (let i = 0; i < buf.length; i++) mean += buf[i]; mean /= buf.length;
+  for (let i = 0; i < buf.length; i++) buf[i] -= mean;
+  const [lo, hi] = range();
+  const r = DSP.detect(buf, ctx.sampleRate, lo, hi, held);
+  if (!r){ if (S.lock !== null && performance.now() - lastGood > 500) outside = true; return; }
+  outside = false;
+  // a jump away from the held pitch must repeat a few frames before we believe it
+  if (held && !r.held && Math.abs(12 * Math.log2(r.f / held)) > 0.7){
+    if (pend && Math.abs(12 * Math.log2(r.f / pend)) < 0.5) pendN++; else { pend = r.f; pendN = 1; }
+    if (pendN < 3) return;
+    hist = []; smooth = null;
+  }
+  pend = null; pendN = 0;
+  held = r.f; lastGood = performance.now();
+  const m = DSP.midi(r.f, S.a4);
+  hist.push(m); if (hist.length > 7) hist.shift();
+  const sorted = [...hist].sort((a, b) => a - b);
+  const med = sorted[sorted.length >> 1];
+  const alpha = 1 - S.steady * 0.085; // 1 (raw) .. 0.15 (very steady)
+  smooth = smooth === null ? med : smooth + alpha * (med - smooth);
+  cur = {m: smooth, f: DSP.freq(smooth, S.a4)};
+}
+
+// ---- display ----
+const map = $('map');
+let strobePhase = 0, lastT = 0;
+function draw(t){
+  if (!timer) return;
+  requestAnimationFrame(draw);
+  const dt = lastT ? Math.min(0.1, (t - lastT) / 1000) : 0; lastT = t;
+  $('lvlbar').style.width = Math.min(100, level * 400) + '%';
+  const stale = !cur || performance.now() - lastGood > 500;
+  $('main').classList.toggle('stale', stale);
+  if (stale && outside){ $('where').textContent = 'Hearing a note outside the ' + DSP.NAMES[S.target] + S.lock + ' range. Tap Auto to find it.'; }
+  if (!cur || (stale && outside)) return;
+  const m = cur.m, T = S.target, tn = DSP.NAMES[T];
+  const k = Math.round((m - T) / 12);           // nearest target index
+  const nearM = 12 * k + T;
+  const c = (m - nearM) * 100;                   // cents from nearest target
+  const below = 12 * Math.floor((m - T) / 12) + T, above = below + 12;
+  $('note').textContent = DSP.name(nearM);
+  const ac = Math.abs(c);
+  const col = ac <= 3 ? 'var(--ok)' : ac <= 15 ? 'var(--near)' : 'var(--far)';
+  $('cents').textContent = (c >= 0 ? '+' : '−') + Math.abs(c).toFixed(1) + '¢';
+  $('cents').style.color = col; $('note').style.color = ac <= 3 ? 'var(--ok)' : 'var(--ink)';
+  $('needle').style.left = (50 + Math.max(-50, Math.min(50, c))) + '%';
+  $('needle').style.background = col;
+  const semis = m - below;
+  $('where').innerHTML = ac <= 3 ? `On <b>${DSP.name(nearM)}</b>` :
+    ac < 50 ? `${ac.toFixed(1)}¢ ${c < 0 ? 'flat' : 'sharp'} of <b>${DSP.name(nearM)}</b> · ${c < 0 ? 'turn up' : 'turn down'}` :
+    `Between <b>${DSP.name(below)}</b> and <b>${DSP.name(above)}</b> · ${semis.toFixed(1)} semitones above ${DSP.name(below)}`;
+  $('hz').textContent = cur.f.toFixed(2) + ' Hz';
+  const nn = Math.round(m);
+  $('nearest').textContent = 'nearest note ' + DSP.name(nn) + ' ' + ((m - nn) * 100 >= 0 ? '+' : '−') + Math.abs((m - nn) * 100).toFixed(0) + '¢';
+  $('lockinfo').textContent = S.lock === null ? 'Auto range' : 'Locked near ' + tn + S.lock;
+  // strobe: stripes move at the beat rate between you and the nearest target
+  const beat = cur.f - DSP.freq(nearM, S.a4);
+  strobePhase = (strobePhase + beat * dt * 28 * Math.min(1, 40 / Math.max(1, Math.abs(beat)))) % 28;
+  $('strobe').style.backgroundPosition = strobePhase + 'px 0';
+  // octave map: from target below nearest to target above nearest (2 octaves)
+  const lo = nearM - 12, span = 24;
+  if (map.dataset.lo != lo){
+    map.dataset.lo = lo;
+    let h = '<div class="rail"></div>';
+    for (let i = 0; i <= span; i++) h += i % 12 === 0
+      ? `<div class="cmark" style="left:${i / span * 100}%"></div><div class="lab" style="left:${i / span * 100}%">${DSP.name(lo + i)}</div>`
+      : `<div class="st" style="left:${i / span * 100}%"></div>`;
+    map.innerHTML = h + '<div class="marker" id="mk"></div>';
+  }
+  $('mk').style.left = Math.max(0, Math.min(100, (m - lo) / span * 100)) + '%';
+}
+}
+</script>
+</body>
+</html>
