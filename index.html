@@ -3,70 +3,87 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d1117">
+<meta name="theme-color" content="#ff8cc6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="C Tuner">
-<title>C Tuner</title>
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Eurotrash Tuner">
+<title>Pamela's Eurotrash Tuner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Leckerli+One&family=Rubik:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0d1117;--panel:#161b22;--line:#30363d;--ink:#e6edf3;--dim:#8b949e;--ok:#3fb950;--near:#d29922;--far:#f85149;--acc:#58a6ff}
+:root{--pink:#ff8cc6;--hot:#ff3d9a;--ink:#000;--paper:#fff;--line:3px solid #000;--shadow:4px 4px 0 #000;
+  --cherry:#ff4d6d;--tang:#ffa94d;--lemon:#ffe156;--mint:#5ee6a8;--sky:#6ccff6;--lilac:#b98cff;--bubble:#ff7ac0}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-user-select:none;user-select:none}
-body{padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px,env(safe-area-inset-left));max-width:720px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;gap:12px}
-header{display:flex;align-items:center;justify-content:space-between;padding-top:10px}
-h1{font-size:17px;margin:0;font-weight:600;color:var(--dim)}
-button,select{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-button.on{background:var(--acc);border-color:var(--acc);color:#0d1117;font-weight:600}
-#start{background:var(--ok);border-color:var(--ok);color:#0d1117;font-weight:700;font-size:20px;min-height:64px}
-.main{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:14px}
-.read{display:flex;align-items:baseline;justify-content:center;gap:18px;flex-wrap:wrap}
-#note{font-size:min(30vw,150px);font-weight:800;line-height:.9;letter-spacing:-2px;font-variant-numeric:tabular-nums}
-#cents{font-size:min(11vw,52px);font-weight:700;font-variant-numeric:tabular-nums}
-.stale #note,.stale #cents,.stale .marker,.stale #needle{opacity:.35}
-#where{text-align:center;color:var(--dim);font-size:17px;min-height:24px}
-#where b{color:var(--ink)}
+html{background:var(--pink)}
+html,body{margin:0;color:var(--ink);font:800 16px/1.35 Rubik,"Arial Black",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+body{padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px,env(safe-area-inset-left));max-width:720px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;gap:14px;
+  background:radial-gradient(circle at 12px 12px,#ffffff55 3px,transparent 3.5px) 0 0/28px 28px,var(--pink)}
+header{display:flex;align-items:center;justify-content:center;padding-top:14px;text-align:center}
+h1{margin:0;font:400 clamp(34px,10.5vw,60px)/1.05 "Leckerli One",cursive;color:var(--paper);-webkit-text-stroke:3px #000;paint-order:stroke fill;text-shadow:4px 5px 0 #000;transform:rotate(-3deg);letter-spacing:.5px}
+h1 span{color:var(--lemon)}
+button,select,input[type=number]{font:800 16px Rubik,"Arial Black",sans-serif;color:var(--ink);background:var(--paper);border:var(--line);border-radius:12px;min-height:44px;padding:0 14px;box-shadow:3px 3px 0 #000}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+button.on{background:var(--hot);color:var(--paper);-webkit-text-stroke:0}
+#start{background:#000;color:var(--paper);font-size:22px;font-weight:900;min-height:64px;border-radius:16px;box-shadow:5px 5px 0 var(--hot)}
+#start.run{background:var(--paper);color:#000;box-shadow:5px 5px 0 #000}
+.main{background:var(--paper);border:var(--line);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:14px;box-shadow:6px 6px 0 #000}
+.read{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
+#note{font-size:min(30vw,150px);font-weight:900;line-height:.9;letter-spacing:-3px;font-variant-numeric:tabular-nums;text-shadow:5px 5px 0 var(--bubble)}
+#note.ok{text-shadow:5px 5px 0 var(--mint)}
+#cents{font-size:min(9vw,44px);font-weight:900;font-variant-numeric:tabular-nums;border:var(--line);border-radius:999px;padding:4px 18px;background:var(--lemon);box-shadow:var(--shadow)}
+#cents[data-s=ok]{background:var(--mint)}#cents[data-s=near]{background:var(--lemon)}#cents[data-s=far]{background:var(--cherry)}
+#cents:empty{display:none}
+.stale #note,.stale #cents,.stale .marker,.stale #needle{opacity:.3}
+#where{text-align:center;font-size:18px;min-height:24px}
+#where b{font-weight:900;background:var(--lemon);padding:0 6px;border-radius:6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 /* fine meter: +-50 cents around nearest target */
-.fine{position:relative;height:64px;border-radius:10px;background:linear-gradient(90deg,#3a1d1d,#3a2f12 35%,#173322 46%,#173322 54%,#3a2f12 65%,#3a1d1d)}
-.fine .tick{position:absolute;top:0;bottom:0;width:1px;background:#ffffff30}
-.fine .zero{position:absolute;top:-4px;bottom:-4px;left:50%;width:3px;margin-left:-1.5px;background:var(--ink)}
-#needle{position:absolute;top:6px;bottom:6px;width:10px;margin-left:-5px;border-radius:5px;background:var(--ink);box-shadow:0 0 10px #fff8;left:50%}
-.fl{display:flex;justify-content:space-between;color:var(--dim);font-size:13px;margin-top:-8px}
+.fine{position:relative;height:68px;border:var(--line);border-radius:14px;overflow:visible;
+  background:linear-gradient(90deg,var(--cherry) 0 18%,var(--tang) 18% 34%,var(--lemon) 34% 45%,var(--mint) 45% 55%,var(--lemon) 55% 66%,var(--tang) 66% 82%,var(--cherry) 82%)}
+.fine .tick{position:absolute;top:0;height:14px;width:3px;margin-left:-1.5px;background:#000}
+.fine .zero{position:absolute;top:-8px;bottom:-8px;left:50%;width:5px;margin-left:-2.5px;background:#000;border-radius:3px}
+#needle{position:absolute;top:8px;bottom:8px;width:16px;margin-left:-8px;border-radius:8px;background:var(--paper);border:var(--line);left:50%;box-shadow:2px 2px 0 #000}
+.fl{display:flex;justify-content:space-between;font-size:14px;margin-top:-6px}
 /* strobe */
-#strobe{height:34px;border-radius:8px;background:repeating-linear-gradient(90deg,var(--ink) 0 14px,transparent 14px 28px);background-color:#0008;opacity:.85}
+#strobe{height:40px;border:var(--line);border-radius:12px;
+  background:repeating-linear-gradient(90deg,var(--bubble) 0 11px,#000 11px 14px,var(--lemon) 14px 25px,#000 25px 28px,var(--mint) 28px 39px,#000 39px 42px,var(--sky) 42px 53px,#000 53px 56px,var(--lilac) 56px 67px,#000 67px 70px)}
 /* octave map */
-.map{position:relative;height:58px;margin:4px 6px 0}
-.map .rail{position:absolute;left:0;right:0;top:22px;height:6px;border-radius:3px;background:var(--line)}
-.map .st{position:absolute;top:16px;width:1px;height:18px;background:#ffffff40}
-.map .cmark{position:absolute;top:8px;width:3px;margin-left:-1.5px;height:34px;background:var(--acc);border-radius:2px}
-.map .lab{position:absolute;top:40px;transform:translateX(-50%);font-size:15px;font-weight:700;color:var(--acc)}
-.marker{position:absolute;top:13px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--ink);border:3px solid var(--bg);transition:left .06s linear}
-.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}
-#lvl{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
-#lvlbar{height:100%;width:0;background:var(--ok)}
-#lvl.clip #lvlbar{background:var(--far)}
-.ctrl{display:flex;flex-direction:column;gap:10px}
+.map{position:relative;height:70px;margin:4px 12px 0}
+.map .rail{position:absolute;left:0;right:0;top:20px;height:14px;border:var(--line);border-radius:8px;background:linear-gradient(90deg,var(--sky),var(--lilac) 25%,var(--bubble) 50%,var(--tang) 75%,var(--lemon))}
+.map .st{position:absolute;top:22px;width:2px;margin-left:-1px;height:10px;background:#0006}
+.map .cmark{position:absolute;top:8px;width:5px;margin-left:-2.5px;height:38px;background:#000;border-radius:3px}
+.map .lab{position:absolute;top:44px;transform:translateX(-50%);font-size:15px;font-weight:900;background:var(--paper);border:2px solid #000;border-radius:8px;padding:0 6px}
+.marker{position:absolute;top:11px;width:32px;height:32px;margin-left:-16px;border-radius:50%;background:var(--hot);border:var(--line);box-shadow:2px 2px 0 #000;transition:left .06s linear}
+.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:14px;font-variant-numeric:tabular-nums}
+#lvl{height:14px;border:var(--line);border-radius:8px;background:var(--paper);overflow:hidden}
+#lvlbar{height:100%;width:0;background:repeating-linear-gradient(45deg,var(--mint) 0 8px,#3fd394 8px 16px)}
+#lvl.clip #lvlbar{background:var(--cherry)}
+.ctrl{display:flex;flex-direction:column;gap:12px;background:var(--paper);border:var(--line);border-radius:22px;padding:16px;box-shadow:6px 6px 0 #000}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.row label{color:var(--dim);font-size:14px;min-width:70px}
-#locks button{min-width:52px;padding:0 10px}
-input[type=range]{flex:1;min-width:140px;height:44px;accent-color:var(--acc)}
-input[type=number]{font:inherit;font-size:16px;width:90px;min-height:44px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 10px}
-#msg{color:var(--near);text-align:center;font-size:15px;min-height:20px}
-details{color:var(--dim);font-size:14px;padding-bottom:20px}
-details p{margin:6px 0}
-summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.row label{font-size:15px;font-weight:900;min-width:70px}
+#locks button{min-width:54px;padding:0 10px}
+input[type=range]{flex:1;min-width:140px;height:44px;accent-color:var(--hot)}
+input[type=number]{width:96px;padding:0 10px}
+#msg{text-align:center;font-size:16px;min-height:0}
+#msg:not(:empty){background:var(--lemon);border:var(--line);border-radius:12px;padding:10px}
+details{font-size:15px;background:var(--paper);border:var(--line);border-radius:22px;padding:0 16px 6px;box-shadow:6px 6px 0 #000;margin-bottom:24px;font-weight:700}
+details b{font-weight:900}
+details p{margin:6px 0 10px}
+summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:900}
+.foot{text-align:center;font-size:13px;padding-bottom:20px}
 @media(prefers-reduced-motion:reduce){.marker{transition:none}}
 </style>
 </head>
 <body>
-<header><h1>C Tuner</h1><span id="sr" class="meta"></span></header>
+<header><h1>Pamela's <span>Eurotrash</span> Tuner</h1></header>
 
 <button id="start">Start tuner</button>
 <div id="msg"></div>
 
 <section class="main stale" id="main">
-  <div class="read"><div id="note">--</div><div id="cents">&nbsp;</div></div>
+  <div class="read"><div id="note">--</div><div id="cents"></div></div>
   <div id="where">Waiting for a signal</div>
   <div class="fine" id="fine"><div class="zero"></div><div id="needle"></div></div>
   <div class="fl"><span>−50¢ flat</span><span>in tune</span><span>sharp +50¢</span></div>
@@ -86,12 +103,13 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 
 <details>
 <summary>How to use</summary>
-<p><b>Big letters</b> = the C you're closest to and how many cents off. Green within ±3¢.</p>
-<p><b>Bottom bar</b> = the C below, that C, and the C above, with a dot where you are. The line above it says which two Cs you're between.</p>
+<p><b>Big letters</b> = the C you're closest to, and the pill = how many cents off. Mint within ±3¢, lemon within ±15¢, cherry further out.</p>
+<p><b>Bottom bar</b> = the C below, that C, and the C above, with the pink ball where you are. The line under the big letters says which way to turn.</p>
 <p><b>Range</b>: pick the C you're aiming for (e.g. C5) and the tuner only listens from about a minor seventh below to a minor seventh above it, so it can't jump to G3 or Db7. <b>Auto</b> listens everywhere.</p>
-<p><b>Strobe</b>: stripes stand still when you're in tune, drift left when flat, right when sharp. Use it for the last bit of fine tuning.</p>
+<p><b>Strobe</b>: the candy stripes stand still when you're in tune, drift left when flat, right when sharp. Use it for the last bit of fine tuning.</p>
 <p>Most accurate with a sine or triangle wave, or the filter mostly closed. Cable in through a USB-C audio interface rather than the mic if you can. Never plug a module output straight into the phone: rack level is far too hot.</p>
 </details>
+<div class="foot"><span id="sr"></span></div>
 
 <script id="dsp">
 {
@@ -264,8 +282,8 @@ async function start(){
     // some browsers (iOS Safari) only process nodes that reach the output: route through a muted gain
     const mute = ctx.createGain(); mute.gain.value = 0; an.connect(mute); mute.connect(ctx.destination);
     buf = new Float32Array(an.fftSize);
-    $('sr').textContent = Math.round(ctx.sampleRate / 100) / 10 + ' kHz';
-    $('start').textContent = 'Stop'; $('start').classList.remove('go');
+    $('sr').textContent = 'Listening at ' + Math.round(ctx.sampleRate / 100) / 10 + ' kHz';
+    $('start').textContent = 'Stop'; $('start').classList.add('run');
     timer = setInterval(analyse, 40);
     requestAnimationFrame(draw);
     try { wake = await navigator.wakeLock?.request('screen'); } catch(e){}
@@ -280,7 +298,7 @@ function stop(){
   stream?.getTracks().forEach(t => t.stop()); stream = null;
   try { src?.disconnect(); } catch(e){}
   wake?.release?.(); wake = null;
-  $('start').textContent = 'Start tuner';
+  $('start').textContent = 'Start tuner'; $('start').classList.remove('run');
 }
 $('start').addEventListener('click', () => timer ? stop() : start());
 $('dev').addEventListener('change', e => { S.dev = e.target.value; store.set('dev', S.dev); if (timer) start(); });
@@ -342,11 +360,10 @@ function draw(t){
   const below = 12 * Math.floor((m - T) / 12) + T, above = below + 12;
   $('note').textContent = DSP.name(nearM);
   const ac = Math.abs(c);
-  const col = ac <= 3 ? 'var(--ok)' : ac <= 15 ? 'var(--near)' : 'var(--far)';
+  const col = ac <= 3 ? 'ok' : ac <= 15 ? 'near' : 'far';
   $('cents').textContent = (c >= 0 ? '+' : '−') + Math.abs(c).toFixed(1) + '¢';
-  $('cents').style.color = col; $('note').style.color = ac <= 3 ? 'var(--ok)' : 'var(--ink)';
+  $('cents').dataset.s = col; $('note').classList.toggle('ok', ac <= 3);
   $('needle').style.left = (50 + Math.max(-50, Math.min(50, c))) + '%';
-  $('needle').style.background = col;
   const semis = m - below;
   $('where').innerHTML = ac <= 3 ? `On <b>${DSP.name(nearM)}</b>` :
     ac < 50 ? `${ac.toFixed(1)}¢ ${c < 0 ? 'flat' : 'sharp'} of <b>${DSP.name(nearM)}</b> · ${c < 0 ? 'turn up' : 'turn down'}` :
@@ -357,7 +374,7 @@ function draw(t){
   $('lockinfo').textContent = S.lock === null ? 'Auto range' : 'Locked near ' + tn + S.lock;
   // strobe: stripes move at the beat rate between you and the nearest target
   const beat = cur.f - DSP.freq(nearM, S.a4);
-  strobePhase = (strobePhase + beat * dt * 28 * Math.min(1, 40 / Math.max(1, Math.abs(beat)))) % 28;
+  strobePhase = (strobePhase + beat * dt * 28 * Math.min(1, 40 / Math.max(1, Math.abs(beat)))) % 70;
   $('strobe').style.backgroundPosition = strobePhase + 'px 0';
   // octave map: from target below nearest to target above nearest (2 octaves)
   const lo = nearM - 12, span = 24;
